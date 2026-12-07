@@ -1,63 +1,89 @@
-function sendMessage() {
-    let input = document.querySelector("input");
-    let message = input.value.trim();
+async function sendMessage() {
+    const input = document.querySelector("input");
+    const chat = document.querySelector(".chat-box");
+    const inputArea = document.querySelector(".input-area");
+
+    const message = input.value.trim();
 
     if (message === "") return;
 
-    let chat = document.querySelector(".chat-box");
+    // Tugmani vaqtincha bloklash
+    const button = inputArea.querySelector("button");
+    button.disabled = true;
 
-    let newMessage = document.createElement("div");
+    // Foydalanuvchi xabari
+    const newMessage = document.createElement("div");
     newMessage.className = "message";
     newMessage.textContent = message;
 
-    chat.insertBefore(newMessage, document.querySelector(".input-area"));
+    chat.insertBefore(newMessage, inputArea);
 
     input.value = "";
 
-    setTimeout(() => {
-        let botMessage = document.createElement("div");
-        botMessage.className = "message";
+    // Chatni pastga tushirish
+    chat.scrollTo({
+        top: chat.scrollHeight,
+        behavior: "smooth"
+    });
 
-        let text = message.toLowerCase();
-        let answer = "";
+    // Bot javobi uchun joy
+    const botMessage = document.createElement("div");
+    botMessage.className = "message";
+    botMessage.textContent = "Turon AI javob tayyorlamoqda...";
 
-        if (text.includes("salom")) {
-            answer = "Va alaykum assalom! Sizga qanday yordam beray?";
-        }
-        else if (text.includes("isming")) {
-            answer = "Mening ismim Turon AI!";
-        }
-        else if (text.includes("sen kimsan")) {
-            answer = "Men Turon AI — sizning sun'iy intellekt yordamchingizman!";
-        }
-        else if (text.includes("seni kim yaratdi")) {
-            answer = "Meni Muhammadqodir yaratmoqda!";
-        }
-        else if (text.includes("o'zbekiston poytaxti")) {
-            answer = "O'zbekiston poytaxti — Toshkent!";
-        }
-        else if (text.includes("o'zbekiston qayerda")) {
-            answer = "O'zbekiston Markaziy Osiyoda joylashgan!";
-        }
-        else if (text.includes("yaxshimisan")) {
-            answer = "Rahmat, yaxshiman! Siz-chi?";
-        }
-        else if (text.includes("nima qila olasan")) {
-            answer = "Men savollaringizga javob berishga yordam beraman!";
-        }
-        else if (text.includes("rahmat")) {
-            answer = "Arzimaydi! Yana yordam kerakmi?";
-        }
-        else {
-            answer = "Bu savolga hozircha javob topa olmadim.";
+    chat.insertBefore(botMessage, inputArea);
+
+    chat.scrollTo({
+        top: chat.scrollHeight,
+        behavior: "smooth"
+    });
+
+    try {
+        // Backendga xabar yuborish
+        const response = await fetch("http://localhost:3000/api/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                message: message
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || "Server xatosi!");
         }
 
-        botMessage.textContent = answer;
+        // Bot javobini chiqarish
+        botMessage.textContent = data.reply;
 
-        chat.insertBefore(botMessage, document.querySelector(".input-area"));
+    } catch (error) {
+        botMessage.textContent =
+            "Server bilan bog‘lanishda xatolik yuz berdi!";
 
-    }, 700);
+        console.error("Turon AI xatosi:", error);
+
+    } finally {
+        // Tugmani qayta faollashtirish
+        button.disabled = false;
+        input.focus();
+
+        // Javobdan keyin ham pastga tushirish
+        chat.scrollTo({
+            top: chat.scrollHeight,
+            behavior: "smooth"
+        });
+    }
 }
 
+// Enter tugmasi orqali yuborish
+document.querySelector("input").addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        sendMessage();
+    }
+});
 
 
